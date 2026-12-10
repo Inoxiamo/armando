@@ -5,10 +5,36 @@ use std::process::Command;
 pub fn health_checks(config: &Config) -> Vec<HealthCheck> {
     vec![
         health_check_openai(config),
+        health_check_openai_compatible(config),
         health_check_claude(config),
         health_check_gemini(config),
         health_check_ollama(config),
     ]
+}
+
+fn health_check_openai_compatible(config: &Config) -> HealthCheck {
+    match &config.openai_compatible {
+        Some(provider) if provider.base_url.trim().is_empty() => error(
+            "openai-compatible",
+            "Base URL missing",
+            "Open Settings and add the OpenAI-compatible base URL.",
+        ),
+        Some(provider) if provider.model.trim().is_empty() => warning(
+            "openai-compatible",
+            "Model missing",
+            "Open Settings and add the OpenAI-compatible model.",
+        ),
+        Some(provider) => ok(
+            "openai-compatible",
+            "Ready",
+            format!("Configured with model `{}`.", provider.model),
+        ),
+        None => warning(
+            "openai-compatible",
+            "Not configured",
+            "Add an `openai-compatible` section to use a compatible endpoint.",
+        ),
+    }
 }
 
 pub fn startup_health_checks(config: &Config, selected_backend: &str) -> Vec<HealthCheck> {

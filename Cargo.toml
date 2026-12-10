@@ -7,6 +7,15 @@ edition = "2021"
 name = "armando"
 path = "src/bin/app.rs"
 
+[[bin]]
+name = "armando-tauri"
+path = "src/bin/tauri_app.rs"
+required-features = ["tauri-ui"]
+
+[features]
+default = []
+tauri-ui = ["dep:tauri", "dep:tauri-build"]
+
 [dependencies]
 eframe = "0.27"
 tokio = { version = "1", features = ["rt-multi-thread", "macros"] }
@@ -30,3 +39,7 @@ calamine = "0.26"
 walkdir = "2.5"
 zip = "2.2"
 dotenvy = "0.15"
+tauri = { version = "2", optional = true }
+
+[build-dependencies]
+tauri-build = { version = "2", optional = true }

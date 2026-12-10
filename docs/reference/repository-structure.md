@@ -5,6 +5,8 @@ This page is a quick map of the repository.
 ## Top Level
 
 - `src/`: Rust application code
+- `web/`: compact Tauri frontend (`index.html`, `styles.css`, and `app.js`)
+- `tauri.conf.json`: Tauri window, bundle, and resource configuration
 - `assets/`: icons and desktop integration assets
 - `configs/`: default configuration templates and reusable first-run profiles
 - `configs/prompts/`: bundled prompt preset templates
@@ -21,9 +23,10 @@ This page is a quick map of the repository.
 ## Application Modules
 
 - `src/bin/app.rs`: native app entry point binary
+- `src/bin/tauri_app.rs`: Tauri command bridge and default desktop entry point
 - `src/lib.rs`: shared library exports for tests and app modules
 - `src/gui/mod.rs`: UI flow, settings, history, prompt handling, clipboard behavior, and version display
-- `src/rag/mod.rs`: RAG indexing, retrieval, and scoring orchestration
+- `src/rag/mod.rs`: RAG indexing, retrieval, status, clearing, and scoring orchestration
 - `src/core/`: app paths, config, history, i18n, logging, prompt profiles, theme, updates, window context
 - `src/backends/providers/`: provider integrations for Ollama, OpenAI, Gemini, and Claude
 - `src/backends/pipeline/`: prompt preparation, retrieval flow, and embedding dispatch

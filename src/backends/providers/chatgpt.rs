@@ -87,6 +87,11 @@ pub async fn transcribe_wav_audio(wav_bytes: Vec<u8>, config: &Config) -> Result
         "https://api.openai.com/v1/audio/transcriptions",
         wav_bytes,
         &api_key,
+        &config
+            .chatgpt
+            .as_ref()
+            .map(|value| value.dictation_model.as_str())
+            .unwrap_or("whisper-1"),
     )
     .await
 }
@@ -95,6 +100,7 @@ pub(crate) async fn transcribe_wav_audio_at(
     url: &str,
     wav_bytes: Vec<u8>,
     api_key: &str,
+    model: &str,
 ) -> Result<String> {
     if api_key.is_empty() || api_key == "YOUR_OPENAI_API_KEY" {
         return Err(anyhow!(
@@ -110,7 +116,7 @@ pub(crate) async fn transcribe_wav_audio_at(
         .file_name("dictation.wav")
         .mime_str("audio/wav")?;
     let form = multipart::Form::new()
-        .text("model", "whisper-1")
+        .text("model", model.to_string())
         .text("response_format", "text")
         .part("file", part);
 

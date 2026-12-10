@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- made Tauri 2 the documented default desktop shell while keeping `ARMANDO_UI=legacy` as the egui fallback
+- added compact Knowledge/RAG management with folder selection, index status, provider-scoped clear, and atomic full reindex
+- documented named OpenAI-compatible provider profiles, default-provider selection, dictation verification, and stable RAG database resolution
+- aligned repository, architecture, installation, and runtime documentation with the current Tauri assets and workflow
+
 ## v0.0.2-rc5 - 2026-03-26
 
 - added direct CLI query mode with `--ask`, `--stdin`, backend override, and mode selection flags

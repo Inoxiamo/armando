@@ -122,7 +122,75 @@ pub(super) fn render_provider_settings_sections(
                 }
             },
         );
+
+        render_openai_compatible_section(app, ctx, ui, &settings_theme, &health_checks);
     });
+}
+
+fn render_openai_compatible_section(
+    app: &mut AiPopupApp,
+    ctx: &egui::Context,
+    ui: &mut egui::Ui,
+    theme: &ResolvedTheme,
+    health_checks: &[HealthCheck],
+) {
+    let Some(provider) = app.config.openai_compatible.as_ref() else {
+        return;
+    };
+    let health_check = health_check_for(health_checks, "openai-compatible");
+    let color = match health_check.level {
+        HealthLevel::Ok => theme.accent_color,
+        HealthLevel::Warning => egui::Color32::from_rgb(227, 177, 76),
+        HealthLevel::Error => theme.danger_color,
+    };
+    let mut base_url = provider.base_url.clone();
+    let mut api_key = provider.api_key.clone();
+    let mut model = provider.model.clone();
+    let mut embedding_model = provider.embedding_model.clone();
+    let mut changed = false;
+    let mut refresh_models = false;
+    egui::CollapsingHeader::new(
+        egui::RichText::new(format!("OPENAI-COMPATIBLE · {}", health_check.summary)).color(color),
+    )
+    .id_source("settings_provider_openai_compatible")
+    .default_open(false)
+    .show(ui, |ui| {
+        ui.label(
+            egui::RichText::new(&health_check.detail)
+                .small()
+                .color(theme.weak_text_color),
+        );
+        ui.add_space(6.0);
+        let url_changed = super::settings_text_field(ui, theme, "Base URL", &mut base_url, false);
+        let key_changed = super::settings_text_field(ui, theme, "API key", &mut api_key, true);
+        let model_changed = super::settings_text_field(ui, theme, "Model", &mut model, false);
+        let embedding_changed =
+            super::settings_text_field(ui, theme, "Embedding model", &mut embedding_model, false);
+        changed = url_changed || key_changed || model_changed || embedding_changed;
+        if ui
+            .add(super::secondary_action_button(
+                "Refresh models",
+                theme.panel_fill_soft,
+            ))
+            .clicked()
+        {
+            refresh_models = true;
+        }
+    });
+    if changed {
+        if let Some(provider) = app.config.openai_compatible.as_mut() {
+            provider.base_url = base_url;
+            provider.api_key = api_key;
+            provider.model = model;
+            provider.embedding_model = embedding_model;
+        }
+        app.invalidate_provider_models("openai-compatible");
+        app.persist_settings();
+    }
+    if refresh_models {
+        app.invalidate_provider_models("openai-compatible");
+        app.request_provider_models(ctx, "openai-compatible");
+    }
 }
 
 fn health_check_for(health_checks: &[HealthCheck], backend_name: &str) -> HealthCheck {

@@ -1,4 +1,4 @@
-.PHONY: fmt fmt-check test clippy pre-release package ci-container sonar-local install-local
+.PHONY: fmt fmt-check test clippy tauri-check tauri-build pre-release package ci-container sonar-local install-local
 
 fmt:
 	cargo fmt --all
@@ -11,6 +11,12 @@ test:
 
 clippy:
 	cargo clippy --all-targets -- -D warnings
+
+tauri-check:
+	cargo check --offline --features tauri-ui --bin armando-tauri
+
+tauri-build:
+	cargo build --release --features tauri-ui --bin armando-tauri
 
 pre-release:
 	bash scripts/release/pre-release-check.sh $(TAG)

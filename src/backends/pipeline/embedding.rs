@@ -1,4 +1,4 @@
-use crate::backends::{chatgpt, claude, gemini, ollama};
+use crate::backends::{chatgpt, claude, gemini, ollama, openai_compatible};
 use crate::config::Config;
 
 pub async fn embed_text(backend: &str, text: &str, config: &Config) -> Result<Vec<f32>, String> {
@@ -23,6 +23,9 @@ pub async fn embed_text_with_model(
             .await
             .map_err(|err| err.to_string()),
         "ollama" => ollama::embed_with_model(text, config, model_override)
+            .await
+            .map_err(|err| err.to_string()),
+        "openai-compatible" => openai_compatible::embed_with_model(text, config, model_override)
             .await
             .map_err(|err| err.to_string()),
         _ => Err(format!("Unsupported backend for embeddings: {backend}")),
@@ -88,6 +91,7 @@ mod tests {
             rag: RagConfig::default(),
             gemini: None,
             chatgpt: None,
+            openai_compatible: None,
             claude: Some(ClaudeConfig {
                 api_key: String::new(),
                 model: "claude-3-5-sonnet-latest".to_string(),

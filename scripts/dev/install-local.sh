@@ -6,6 +6,7 @@ ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 BIN_DIR="${HOME}/.local/bin"
 PLATFORM="${ARMANDO_INSTALL_OS:-$(uname -s)}"
 TARGET_DIR="${CARGO_TARGET_DIR:-${ROOT_DIR}/target}"
+UI_MODE="${ARMANDO_UI:-tauri}"
 
 case "${PLATFORM}" in
   Linux)
@@ -26,11 +27,22 @@ CONFIG_DIR="${CONFIG_ROOT}/configs"
 THEMES_DIR="${CONFIG_ROOT}/themes"
 LOCALES_DIR="${CONFIG_ROOT}/locales"
 ASSETS_DIR="${DATA_ROOT}/assets"
-RELEASE_BIN="${TARGET_DIR}/release/${APP_NAME}"
+case "${UI_MODE}" in
+  legacy)
+    RELEASE_BIN="${TARGET_DIR}/release/${APP_NAME}"
+    ;;
+  tauri)
+    RELEASE_BIN="${TARGET_DIR}/release/${APP_NAME}-tauri"
+    ;;
+  *)
+    echo "Unsupported ARMANDO_UI value: ${UI_MODE} (use legacy or tauri)" >&2
+    exit 1
+    ;;
+esac
 CONFIG_SOURCE="${ROOT_DIR}/configs/default.yaml"
 PROMPT_TAGS_SOURCE="${ROOT_DIR}/configs/prompts/prompt-tags.yaml"
 GENERIC_PROMPTS_SOURCE="${ROOT_DIR}/configs/prompts/generic-prompts.yaml"
-ICON_SOURCE="${ROOT_DIR}/assets/${APP_NAME}.svg"
+ICON_SOURCE="${ROOT_DIR}/assets/${APP_NAME}.png"
 DESKTOP_SOURCE="${ROOT_DIR}/assets/${APP_NAME}.desktop"
 
 install_config_file() {
@@ -179,7 +191,11 @@ mkdir -p \
   "${LOCALES_DIR}" \
   "${ASSETS_DIR}"
 
-cargo build --release --manifest-path "${ROOT_DIR}/Cargo.toml"
+if [[ "${UI_MODE}" == "tauri" ]]; then
+  cargo build --release --features tauri-ui --bin armando-tauri --manifest-path "${ROOT_DIR}/Cargo.toml"
+else
+  cargo build --release --bin armando --manifest-path "${ROOT_DIR}/Cargo.toml"
+fi
 
 install -m 0755 "${RELEASE_BIN}" "${BIN_DIR}/${APP_NAME}"
 
@@ -205,10 +221,12 @@ done
 cp -R "${ROOT_DIR}/assets/." "${ASSETS_DIR}/"
 
 if [[ "${PLATFORM}" == "Linux" ]]; then
-  ICON_DIR="${HOME}/.local/share/icons/hicolor/scalable/apps"
+  ICON_DIR="${HOME}/.local/share/icons/hicolor/512x512/apps"
+  SVG_ICON_DIR="${HOME}/.local/share/icons/hicolor/scalable/apps"
   DESKTOP_DIR="${HOME}/.local/share/applications"
-  mkdir -p "${ICON_DIR}" "${DESKTOP_DIR}"
-  install -m 0644 "${ICON_SOURCE}" "${ICON_DIR}/${APP_NAME}.svg"
+  mkdir -p "${ICON_DIR}" "${SVG_ICON_DIR}" "${DESKTOP_DIR}"
+  install -m 0644 "${ICON_SOURCE}" "${ICON_DIR}/${APP_NAME}.png"
+  install -m 0644 "${ROOT_DIR}/assets/${APP_NAME}.svg" "${SVG_ICON_DIR}/${APP_NAME}.svg"
   sed "s|\${HOME}|${HOME}|g" "${DESKTOP_SOURCE}" > "${DESKTOP_DIR}/${APP_NAME}.desktop"
   chmod 0644 "${DESKTOP_DIR}/${APP_NAME}.desktop"
 fi
@@ -241,7 +259,7 @@ if [[ "${PLATFORM}" == "Linux" ]]; then
 cat <<EOF
 
 Desktop icon:
-  ${ICON_DIR}/${APP_NAME}.svg
+  ${ICON_DIR}/${APP_NAME}.png
 
 Desktop entry:
   ${DESKTOP_DIR}/${APP_NAME}.desktop

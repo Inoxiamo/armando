@@ -114,7 +114,17 @@ If you set `XDG_CONFIG_HOME` or `XDG_DATA_HOME`, the installer and the app honor
 Existing config, prompt preset, theme, and locale files are preserved during install by default. Set `FORCE_CONFIG_INSTALL=1` only if you explicitly want bundled defaults to overwrite them.
 The bootstrap wrapper forwards `FORCE_CONFIG_INSTALL=1` if you export it before running the command.
 
+The installed Linux launcher uses the Tauri shell by default and installs the rounded Armando icon in both the application data and desktop-icon locations. If the desktop menu does not refresh immediately, log out/in or restart the desktop shell. To install the legacy egui shell for compatibility, build from the repository with `ARMANDO_UI=legacy make install-local`.
+
 If you prefer the manual path, the in-app update footer still opens the release page so you can download the archive or installer directly.
+
+## Configure Providers And Knowledge
+
+The Tauri UI keeps provider configuration in a compact dialog. Select `Provider settings` to save a named OpenAI-compatible endpoint, then choose it from the provider dropdown and mark it as default. Local endpoints can omit the API key. ChatGPT dictation is independent: configure and verify a transcription model before the microphone action becomes active.
+
+Select `Knowledge` to configure the RAG corpus. Choose the source folder, retrieval mode, embedding provider/model when using vector or hybrid retrieval, and whether knowledge should be used in requests. Press `Reindex` after adding, changing, or removing files. The source folder is never deleted by the app; `Clear index` only removes the local SQLite index for the selected provider scope.
+
+Relative `rag.vector_db_path` values remain compatible with existing databases in the launch directory. If no compatible database exists there, the app stores the index in the platform app-data directory so Tauri, the legacy shell, and CLI runs share a predictable per-user location.
 
 ## macOS
 

@@ -1,18 +1,20 @@
 # armando
 
-`armando` is a lightweight cross-platform desktop AI popup built in Rust with `egui`.
-It stays close to your workflow so you can ask questions, rewrite text, attach images, and send prompts to Gemini, ChatGPT, Claude, or a local Ollama model.
+`armando` is a lightweight cross-platform desktop AI popup built in Rust with a compact Tauri 2 surface and a legacy egui fallback.
+It stays close to your workflow so you can ask questions, rewrite text, attach images, and send prompts to Gemini, ChatGPT, Claude, Ollama, or another OpenAI-compatible provider.
 
 ## Highlights
 
 - Native desktop app in Rust with a compact popup UI
-- Multiple backends: `ollama`, `chatgpt`, `gemini`, `claude`
+- Multiple backends: `ollama`, `chatgpt`, `gemini`, `claude`, and `openai-compatible`
+- Named provider profiles with a selectable default, including local endpoints
 - Text-assist mode and generic-question mode
 - External YAML configuration, themes, locales, and prompt preset files
 - In-app GitHub release check with version comparison and download shortcut when an update is available
 - Optional local history and optional debug logging
 - Optional RAG with `keyword`, `vector`, or `hybrid` retrieval modes
 - Image attachments, clipboard image paste, and voice dictation
+- Compact Tauri window controls, streaming responses, recent history, and a dedicated Knowledge/RAG dialog
 - Release bundles for Linux, macOS, and Windows
 
 ## Development Approach
@@ -106,8 +108,10 @@ Operational data is split between config and app data directories:
 
 Dev/local run context:
 
-- When `rag.vector_db_path` is relative (default), it is resolved from the current working directory where you start the app/CLI (`cargo run`, `--rag-index`, etc.).
+- When `rag.vector_db_path` is relative (default), Armando keeps using an existing database in the current working directory for backward compatibility; otherwise it places the database in the platform app-data directory. This keeps the Tauri launcher and terminal/legacy workflows on a stable per-user path.
 - Config discovery checks `ARMANDO_CONFIG`, executable-adjacent paths, current working directory, then the platform config dir.
+
+In the Tauri interface, open `Knowledge` to choose the document folder, select keyword/vector/hybrid retrieval, configure the embedding provider/model, see the indexed file/chunk count, reindex, or clear the current provider's index. Reindex is an atomic full refresh: removed files disappear from the active scope after the refresh, while `Clear index` removes only the selected provider/model scope.
 
 The `ui` section supports visual preferences such as language and initial window height. Example:
 
@@ -152,6 +156,7 @@ When the settings panel is open, the footer shows the current app version and, o
 - Switch between `Text assist` for rewriting existing text and `Generic question` for direct prompting
 - Use `ollama`, `chatgpt`, `gemini`, or `claude` as the active backend
 - Attach images from the file picker, paste screenshots from the clipboard, and use voice dictation
+- Manage a local document corpus from `Knowledge`, inspect index status, reindex atomically, or clear only the active provider scope
 - Keep an in-memory chat session for follow-up turns without forcing persistent history on disk
 - Save optional local history, then filter, copy, reuse, multi-select, and delete saved entries
 - Change theme, language, backend, models, and credentials from the settings panel with live persistence
@@ -211,6 +216,14 @@ Gemini can query with one model and embed with another. A common failure is usin
 - Cause: query uses `generateContent`, embeddings require a model that supports `embedContent`.
 - Fix: set `rag.embedding_model` to an embedding model (for example `text-embedding-004`), or remove the override and let fallback pick a compatible embedding model.
 - If needed, pin `rag.embedding_backend: gemini` so embeddings do not follow a different active backend.
+
+### Managing The RAG Folder
+
+The RAG folder is not copied or modified by armando. The indexer recursively reads supported files (`md`, `txt`, `py`, `java`, `xml`, `pdf`, `doc`, `docx`, `xls`, and `xlsx`) and stores extracted chunks in a local SQLite database. Unsupported files are skipped.
+
+In the Tauri UI, open `Knowledge`, choose the folder, save the settings, and press `Reindex`. Reindex is a full refresh for the selected retrieval scope and is committed atomically, so deleted files disappear from that scope after a successful refresh. `Clear index` deletes indexed chunks only; it never deletes source documents. There is currently no background filesystem watcher: rerun `Reindex` after changing the folder contents.
+
+For `keyword` mode no embedding provider or embedding model is needed. For `vector` and `hybrid`, configure a dedicated embedding provider/model. Ollama is the recommended local-first option; OpenAI-compatible profiles can reuse the currently selected compatible endpoint.
 
 To pre-index documents offline:
 
@@ -362,3 +375,23 @@ docker run --rm -v "$(pwd):/workspace" -w /workspace armando-test-runner bash sc
 ```
 
 This produces logs under `target/test-artifacts/` and a Linux bundle under `target/dist/`.
+# Tauri desktop UI
+
+The repository uses a responsive Tauri 2 surface by default. It includes the custom frameless controls, compact prompt/response layout, attachments, clipboard image paste, dictation, provider profiles, history, streaming events, and Knowledge/RAG management. The legacy egui app remains available as a fallback. Check and run Tauri with:
+
+```bash
+cargo check --offline --features tauri-ui --bin armando-tauri
+cargo run --features tauri-ui --bin armando-tauri
+```
+
+Per installare localmente la variante Tauri mantenendo il comando applicativo `armando`:
+
+```bash
+make install-local
+
+# Fallback legacy egui UI
+ARMANDO_UI=legacy make install-local
+```
+
+The Tauri UI uses the same Rust backend and accepts an `openai-compatible` provider configured in YAML with `base_url`, `api_key`, `model`, and `embedding_model`.
+Use `ARMANDO_UI=legacy make install-local` only when you need the previous egui shell or a compatibility comparison.

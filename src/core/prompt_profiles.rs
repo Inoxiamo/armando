@@ -376,6 +376,7 @@ mod tests {
             rag: RagConfig::default(),
             gemini: None,
             chatgpt: None,
+            openai_compatible: None,
             claude: None,
             ollama: None,
             loaded_from: None,

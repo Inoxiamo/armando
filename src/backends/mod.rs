@@ -14,6 +14,8 @@ mod langchain;
 pub mod models;
 #[path = "providers/ollama.rs"]
 pub mod ollama;
+#[path = "providers/openai_compatible.rs"]
+pub mod openai_compatible;
 #[path = "pipeline/prompt.rs"]
 pub mod prompt;
 #[path = "pipeline/query_flow.rs"]
@@ -229,6 +231,14 @@ pub async fn fetch_available_models(backend: &str, config: &Config) -> Result<Ve
     models::fetch_available_models(backend, config).await
 }
 
+pub async fn verify_available_model(
+    backend: &str,
+    config: &Config,
+    model: &str,
+) -> Result<bool, String> {
+    models::verify_available_model(backend, config, model).await
+}
+
 pub async fn pull_ollama_model(
     model: &str,
     config: &Config,
@@ -308,6 +318,7 @@ mod tests {
             rag: RagConfig::default(),
             gemini: None,
             chatgpt: None,
+            openai_compatible: None,
             claude: Some(ClaudeConfig {
                 api_key: String::new(),
                 model: "claude-3-5-sonnet-latest".to_string(),

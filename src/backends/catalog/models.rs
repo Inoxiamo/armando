@@ -4,11 +4,66 @@ use std::time::Duration;
 pub async fn fetch_available_models(backend: &str, config: &Config) -> Result<Vec<String>, String> {
     match backend {
         "chatgpt" => fetch_openai_models(config).await,
+        "openai-compatible" => fetch_openai_compatible_models(config).await,
         "claude" => fetch_claude_models(config).await,
         "gemini" => fetch_gemini_models(config).await,
         "ollama" => fetch_ollama_models(config).await,
         _ => Err(format!("Unsupported backend `{backend}`.")),
     }
+}
+
+pub async fn verify_available_model(
+    backend: &str,
+    config: &Config,
+    model: &str,
+) -> Result<bool, String> {
+    if backend != "chatgpt" {
+        return Ok(false);
+    }
+    let chatgpt = config
+        .chatgpt
+        .as_ref()
+        .ok_or_else(|| "OpenAI is not configured.".to_string())?;
+    if chatgpt.api_key.trim().is_empty() || chatgpt.api_key == "YOUR_OPENAI_API_KEY" {
+        return Err("OpenAI API key is required to verify a dictation model.".to_string());
+    }
+    let models =
+        fetch_openai_compatible_models_at("https://api.openai.com/v1/models", &chatgpt.api_key)
+            .await?;
+    Ok(models.iter().any(|available| available == model))
+}
+
+async fn fetch_openai_compatible_models(config: &Config) -> Result<Vec<String>, String> {
+    let provider = config
+        .openai_compatible
+        .as_ref()
+        .ok_or_else(|| "OpenAI-compatible provider is not configured.".to_string())?;
+    fetch_openai_compatible_models_at(
+        &format!("{}/models", provider.base_url.trim_end_matches('/')),
+        &provider.api_key,
+    )
+    .await
+}
+
+async fn fetch_openai_compatible_models_at(
+    base_url: &str,
+    api_key: &str,
+) -> Result<Vec<String>, String> {
+    if base_url.trim().is_empty() {
+        return Err("Open Settings and add the OpenAI-compatible base URL.".to_string());
+    }
+    let client = reqwest::Client::builder()
+        .timeout(Duration::from_secs(10))
+        .build()
+        .map_err(|err| format!("Could not create HTTP client: {err}"))?;
+    let mut request = client.get(base_url);
+    if !api_key.trim().is_empty() {
+        request = request.bearer_auth(api_key);
+    }
+    let response = request.send().await.map_err(|err| {
+        format!("OpenAI-compatible model lookup failed: {err}. Check the base URL and server.")
+    })?;
+    collect_model_ids(response, |_| true, "OpenAI-compatible").await
 }
 
 async fn fetch_openai_models(config: &Config) -> Result<Vec<String>, String> {

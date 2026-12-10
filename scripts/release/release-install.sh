@@ -195,12 +195,16 @@ if [[ -d "${BUNDLE_DIR}/assets" ]]; then
 fi
 
 if [[ "${PLATFORM}" == "Linux" ]]; then
-  ICON_DIR="${HOME}/.local/share/icons/hicolor/scalable/apps"
+  ICON_DIR="${HOME}/.local/share/icons/hicolor/512x512/apps"
+  SVG_ICON_DIR="${HOME}/.local/share/icons/hicolor/scalable/apps"
   DESKTOP_DIR="${HOME}/.local/share/applications"
-  mkdir -p "${ICON_DIR}" "${DESKTOP_DIR}"
+  mkdir -p "${ICON_DIR}" "${SVG_ICON_DIR}" "${DESKTOP_DIR}"
 
+  if [[ -f "${BUNDLE_DIR}/assets/${APP_NAME}.png" ]]; then
+    install -m 0644 "${BUNDLE_DIR}/assets/${APP_NAME}.png" "${ICON_DIR}/${APP_NAME}.png"
+  fi
   if [[ -f "${BUNDLE_DIR}/assets/${APP_NAME}.svg" ]]; then
-    install -m 0644 "${BUNDLE_DIR}/assets/${APP_NAME}.svg" "${ICON_DIR}/${APP_NAME}.svg"
+    install -m 0644 "${BUNDLE_DIR}/assets/${APP_NAME}.svg" "${SVG_ICON_DIR}/${APP_NAME}.svg"
   fi
 
   if [[ -f "${BUNDLE_DIR}/assets/${APP_NAME}.desktop" ]]; then

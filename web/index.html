@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>armando</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <main class="shell">
+      <header class="topbar">
+        <div class="brand" data-tauri-drag-region>
+          <img src="./logo.png" alt="armando" width="30" height="30" />
+          <h1>armando</h1>
+        </div>
+        <div class="drag-space" data-tauri-drag-region aria-hidden="true"></div>
+        <div class="selectors">
+          <label class="provider">
+            <span>Provider</span>
+            <select id="backend">
+            <option value="ollama">Ollama</option>
+            <option value="chatgpt">ChatGPT</option>
+            <option value="openai-compatible">OpenAI-compatible</option>
+            <option value="claude">Claude</option>
+            <option value="gemini">Gemini</option>
+            </select>
+          </label>
+          <label class="provider">
+            <span>Mode</span>
+            <select id="mode">
+              <option value="assist">Text assist</option>
+              <option value="generic">Generic question</option>
+            </select>
+          </label>
+        </div>
+        <div class="window-controls" aria-label="Window controls">
+          <button id="minimize" class="window-control" type="button" aria-label="Minimize" title="Minimize" data-tooltip="Minimize"><span class="icon icon-minimize"></span></button>
+          <button id="maximize" class="window-control" type="button" aria-label="Maximize" title="Maximize" data-tooltip="Maximize"><span class="icon icon-maximize"></span></button>
+          <button id="close" class="window-control close" type="button" aria-label="Close" title="Close" data-tooltip="Close"><span class="icon icon-close"></span></button>
+        </div>
+      </header>
+      <section class="workspace">
+        <label class="field-label" for="prompt">Text to improve</label>
+        <textarea id="prompt" placeholder="Paste text to clean up, rewrite, translate or adapt…" autofocus></textarea>
+        <div class="actions">
+          <div class="action-left"><label class="icon-button" for="attachments" aria-label="Attach image" title="Attach image" data-tooltip="Attach image"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15.5 6.5-7.8 7.8a3.1 3.1 0 0 0 4.4 4.4l8-8a4.5 4.5 0 0 0-6.4-6.4l-8.1 8.1a5.9 5.9 0 0 0 8.3 8.3l7.2-7.2"/></svg></label><button id="paste-image" class="icon-button" type="button" aria-label="Paste image" title="Paste image" data-tooltip="Paste image"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5h8M9 3h6a1 1 0 0 1 1 1v2H8V4a1 1 0 0 1 1-1Zm-3 4h12a2 2 0 0 1 2 2v10H6V9a2 2 0 0 1 2-2Zm3 4h6m-6 3h4"/></svg></button><button id="dictate" class="icon-button" type="button" aria-label="Dictate" title="Dictate" data-tooltip="Dictate"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4m-3 0h6"/></svg></button><input id="attachments" type="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple /><span id="attachment-count"></span></div><span id="status" role="status">Ready</span>
+          <button id="send" type="button">Send <kbd>⌘ ↵</kbd></button>
+        </div>
+      </section>
+      <button id="open-provider-settings" class="settings-trigger" type="button">Provider settings</button>
+      <button id="open-knowledge" class="knowledge-trigger" type="button"><span>Knowledge</span><span id="knowledge-summary">Not configured</span></button>
+      <dialog class="provider-dialog" id="provider-settings">
+        <div class="dialog-heading">
+          <div><strong>Provider settings</strong><span>Save a named OpenAI-compatible endpoint.</span></div>
+          <button id="close-provider-settings" class="quiet" type="button" aria-label="Close provider settings">Close</button>
+        </div>
+        <div class="settings-grid">
+          <label>Profile name<input id="provider-name" type="text" placeholder="My local model" /></label>
+          <label>Base URL<input id="base-url" type="url" placeholder="http://127.0.0.1:1234/v1" /></label>
+          <label>API key<input id="api-key" type="password" placeholder="Optional for local servers" /></label>
+          <label>Chat model<input id="model" type="text" placeholder="local-model" /></label>
+          <label>Embedding model<input id="embedding-model" type="text" placeholder="text-embedding-3-small" /></label>
+          <label>Dictation model<input id="dictation-model" type="text" placeholder="whisper-1" /></label>
+        </div>
+        <div class="settings-actions">
+          <button id="save-provider" type="button">Save provider</button>
+          <button id="default-provider" class="secondary" type="button">Set as default</button>
+        </div>
+        <div class="dictation-tools"><span id="dictation-status">Dictation model not verified.</span><div><button id="save-dictation" class="quiet" type="button">Save model</button><button id="verify-dictation" class="quiet" type="button">Verify</button></div></div>
+      </dialog>
+      <dialog class="provider-dialog knowledge-dialog" id="knowledge-dialog">
+        <div class="dialog-heading"><div><strong>Knowledge</strong><span>Local documents used by RAG.</span></div><button id="close-knowledge" class="quiet" type="button">Close</button></div>
+        <div class="knowledge-status"><span id="knowledge-state">Not configured</span><span id="knowledge-count"></span></div>
+        <label class="folder-field">Documents folder<div class="folder-row"><input id="rag-folder" type="text" placeholder="Choose a folder" /><button id="browse-rag" class="secondary" type="button">Browse</button></div></label>
+        <div class="settings-grid knowledge-grid">
+          <label>Retrieval<select id="rag-mode"><option value="keyword">Keyword</option><option value="vector">Vector</option><option value="hybrid">Hybrid</option></select></label>
+          <label>Embedding provider<select id="rag-backend"><option value="ollama">Ollama</option><option value="openai-compatible">OpenAI-compatible</option><option value="chatgpt">ChatGPT</option><option value="gemini">Gemini</option><option value="claude">Claude</option></select></label>
+          <label>Embedding model<input id="rag-model" type="text" placeholder="nomic-embed-text" /></label>
+          <label>Max documents<input id="rag-max" type="number" min="1" max="20" value="4" /></label>
+        </div>
+        <label class="knowledge-toggle"><input id="rag-enabled" type="checkbox" /> Use knowledge in requests</label>
+        <div class="settings-actions"><button id="save-rag" type="button">Save</button><button id="reindex-rag" class="secondary" type="button">Reindex</button><button id="clear-rag" class="quiet" type="button">Clear index</button></div>
+      </dialog>
+      <section class="response-panel" aria-live="polite">
+        <div class="section-heading"><span>Response</span><button id="copy" class="quiet" type="button">Copy</button></div>
+        <pre id="response">Your response will appear here.</pre>
+      </section>
+      <details class="history-list"><summary>Recent history</summary><div id="history"></div></details>
+    </main>
+    <script src="./app.js"></script>
+  </body>
+</html>

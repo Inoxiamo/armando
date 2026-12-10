@@ -1,4 +1,5 @@
 /target
+/gen/
 .scannerwork/
 __pycache__/
 *.pyc

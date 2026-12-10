@@ -15,6 +15,21 @@ pub struct GeminiConfig {
 pub struct ChatGptConfig {
     pub api_key: String,
     pub model: String,
+    #[serde(default = "default_dictation_model")]
+    pub dictation_model: String,
+}
+
+fn default_dictation_model() -> String {
+    "whisper-1".to_string()
+}
+
+#[derive(Debug, Deserialize, Serialize, Clone)]
+pub struct OpenAiCompatibleConfig {
+    pub base_url: String,
+    pub api_key: String,
+    pub model: String,
+    #[serde(default = "default_openai_compatible_embedding_model")]
+    pub embedding_model: String,
 }
 
 #[derive(Debug, Deserialize, Serialize, Clone)]
@@ -147,6 +162,7 @@ pub struct Config {
     pub rag: RagConfig,
     pub gemini: Option<GeminiConfig>,
     pub chatgpt: Option<ChatGptConfig>,
+    pub openai_compatible: Option<OpenAiCompatibleConfig>,
     pub claude: Option<ClaudeConfig>,
     pub ollama: Option<OllamaConfig>,
     #[serde(skip)]
@@ -175,6 +191,7 @@ impl Default for Config {
             rag: RagConfig::default(),
             gemini: None,
             chatgpt: None,
+            openai_compatible: None,
             claude: None,
             ollama: None,
             loaded_from: None,
@@ -192,6 +209,10 @@ fn default_auto_read_selection() -> bool {
 
 fn default_backend() -> String {
     "gemini".to_string()
+}
+
+fn default_openai_compatible_embedding_model() -> String {
+    "text-embedding-3-small".to_string()
 }
 
 fn default_theme_name() -> String {
@@ -412,6 +433,7 @@ fn apply_env_overrides(config: &mut Config) {
         let section = config.chatgpt.get_or_insert(ChatGptConfig {
             api_key: String::new(),
             model: "gpt-4o-mini".to_string(),
+            dictation_model: default_dictation_model(),
         });
         if should_apply_env_api_key(Some(section.api_key.as_str())) {
             section.api_key = api_key;
@@ -582,7 +604,9 @@ rag:
             chatgpt: Some(ChatGptConfig {
                 api_key: "keep-openai".to_string(),
                 model: "gpt-4o-mini".to_string(),
+                dictation_model: default_dictation_model(),
             }),
+            openai_compatible: None,
             gemini: Some(GeminiConfig {
                 api_key: "keep-gemini".to_string(),
                 model: "gemini-1.5-flash".to_string(),
@@ -625,7 +649,9 @@ rag:
             chatgpt: Some(ChatGptConfig {
                 api_key: "from-file-openai".to_string(),
                 model: "gpt-4o-mini".to_string(),
+                dictation_model: default_dictation_model(),
             }),
+            openai_compatible: None,
             gemini: Some(GeminiConfig {
                 api_key: "from-file-gemini".to_string(),
                 model: "gemini-1.5-flash".to_string(),

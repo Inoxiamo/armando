@@ -281,7 +281,7 @@ fn settings_section_break(ui: &mut egui::Ui, color: egui::Color32) {
             egui::pos2(rect.left() + x_padding, y),
             egui::pos2(rect.right() - x_padding, y),
         ],
-        egui::Stroke::new(1.0, color.gamma_multiply(0.48)),
+        egui::Stroke::new(1.0_f32, color.gamma_multiply(0.48)),
     );
     ui.add_space(1.0);
 }

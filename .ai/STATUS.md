@@ -58,6 +58,8 @@
 - Screenshot/image paste from clipboard
 - Voice dictation flow with microphone recording and OpenAI transcription
 - Multimodal request forwarding for ChatGPT, Claude, Gemini, and Ollama image-capable models
+- OpenAI-compatible provider with configurable base URL, API key, chat-completions queries, embeddings, and model discovery
+- Tauri 2 is the default release shell, with a compact prompt/response surface and Rust commands for settings, model lookup, queries, window controls, provider profiles, dictation, history, attachments, and Knowledge/RAG management
 - Regression-oriented unit tests for prompt preparation, tag parsing, history retention, config loading, and theme loading
 - Fault-injection tests for backend model lookup and response parsing now cover HTTP error bodies, malformed payloads, and empty compatible-model lists
 - Integration tests for config round-trips, resource discovery, and release bundle/install scripts
@@ -128,6 +130,9 @@
 
 - RAG indexing now uses an atomic SQLite transaction for clear+insert within the selected retrieval scope; full transactional swap/staging for very large datasets can still be improved.
 - Streaming is not universal yet; Ollama streams progressively, while ChatGPT, Claude, and Gemini still complete in single-shot mode
+- Tauri is now the release-default shell; egui remains available through `ARMANDO_UI=legacy` for compatibility comparison
+- Knowledge/RAG management is available in a compact dialog with folder selection, keyword/vector/hybrid mode, embedding provider/model, index status, atomic full reindex, and scoped clear
+- Relative RAG databases preserve an existing launch-directory database, then fall back to the platform app-data directory for stable Tauri/legacy/CLI sharing
 - No automated UI tests for layout, scrolling, and popup interactions
 - No pixel-level validation yet for `egui` layout behavior across DPI scales, desktop environments, and maximized windows
 - No safe terminal or MCP tool integration yet

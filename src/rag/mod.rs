@@ -1,6 +1,7 @@
 mod scoring;
 mod text;
 
+use crate::app_paths;
 use crate::backends;
 use crate::config::{Config, RagConfig, RagMode};
 use anyhow::{anyhow, Context, Result};
@@ -28,11 +29,21 @@ pub struct RetrievedDocument {
     pub score: f32,
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, serde::Serialize)]
 pub struct IndexStats {
     pub indexed_files: usize,
     pub indexed_chunks: usize,
     pub total_lines: usize,
+}
+
+#[derive(Debug, Clone, serde::Serialize)]
+pub struct RagIndexStatus {
+    pub database_path: String,
+    pub documents_folder: Option<String>,
+    pub database_exists: bool,
+    pub indexed_files: usize,
+    pub indexed_chunks: usize,
+    pub last_indexed_at: Option<i64>,
 }
 
 #[derive(Debug, Clone, Default)]
@@ -89,6 +100,61 @@ impl RagSystem {
             indexed_chunks: prepared.indexed_chunks,
             total_lines: prepared.total_lines,
         })
+    }
+
+    pub fn index_status(&self, backend: &str, config: &Config) -> Result<RagIndexStatus> {
+        let db_path = normalize_path(&self.config.vector_db_path);
+        let documents_folder = self
+            .config
+            .documents_folder
+            .as_ref()
+            .map(|path| normalize_path(path).display().to_string());
+        if !db_path.exists() {
+            return Ok(RagIndexStatus {
+                database_path: db_path.display().to_string(),
+                documents_folder,
+                database_exists: false,
+                indexed_files: 0,
+                indexed_chunks: 0,
+                last_indexed_at: None,
+            });
+        }
+        let conn = Connection::open(&db_path)?;
+        ensure_schema(&conn)?;
+        let scope = retrieval_scope_key(backend, config);
+        let mut stmt = conn.prepare(
+            "SELECT COUNT(DISTINCT file_path), COUNT(*), MAX(created_at)
+             FROM rag_vectors WHERE backend = ?1",
+        )?;
+        let (indexed_files, indexed_chunks, last_indexed_at) = stmt.query_row([scope], |row| {
+            Ok((
+                row.get::<_, i64>(0)? as usize,
+                row.get::<_, i64>(1)? as usize,
+                row.get::<_, Option<i64>>(2)?,
+            ))
+        })?;
+        Ok(RagIndexStatus {
+            database_path: db_path.display().to_string(),
+            documents_folder,
+            database_exists: true,
+            indexed_files,
+            indexed_chunks,
+            last_indexed_at,
+        })
+    }
+
+    pub fn clear_index(&self, backend: &str, config: &Config) -> Result<()> {
+        let db_path = normalize_path(&self.config.vector_db_path);
+        if !db_path.exists() {
+            return Ok(());
+        }
+        let conn = Connection::open(&db_path)?;
+        ensure_schema(&conn)?;
+        let scope = retrieval_scope_key(backend, config);
+        let tx = conn.unchecked_transaction()?;
+        clear_backend_entries(&tx, &scope)?;
+        tx.commit()?;
+        Ok(())
     }
 
     pub async fn retrieve(
@@ -508,9 +574,15 @@ fn normalize_path(path: &Path) -> PathBuf {
     if path.is_absolute() {
         path.to_path_buf()
     } else {
-        std::env::current_dir()
+        let legacy = std::env::current_dir()
             .unwrap_or_else(|_| PathBuf::from("."))
-            .join(path)
+            .join(path);
+        if legacy.exists() {
+            return legacy;
+        }
+        app_paths::data_root()
+            .map(|root| root.join(path))
+            .unwrap_or(legacy)
     }
 }
 

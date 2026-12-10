@@ -4,6 +4,7 @@
 
 - Language: Rust
 - Desktop UI: `eframe` / `egui`
+- Desktop UI: `Tauri 2` with the static frontend under `web/`; the legacy egui binary remains available as an explicit fallback.
 - Async runtime: `tokio`
 - HTTP client: `reqwest`
 - Configuration: `serde_yaml`
@@ -39,10 +40,10 @@
   Centralizes application paths for config, prompt preset files, themes, locales, history, and bundled config-template discovery.
 
 - `src/backends/*`
-  Backend integrations for Ollama, ChatGPT/OpenAI, Gemini, and Claude, including multimodal image payload mapping and provider-specific available-model discovery. The query layer now also accepts an optional progress sink so Ollama can emit incremental response chunks while the other providers keep the single-shot path for now.
+  Backend integrations for Ollama, ChatGPT/OpenAI, Gemini, Claude, and an OpenAI-compatible chat-completions endpoint, including multimodal image payload mapping, embeddings, health checks, and provider-specific model discovery. The query layer now also accepts an optional progress sink so Ollama can emit incremental response chunks while the other providers keep the single-shot path for now.
 
-- `src/rag.rs`
-  RAG orchestration with recursive ingestion, chunking, SQLite persistence, and runtime retrieval. Supports three modes: `keyword` (SQLite FTS5/BM25), `vector` (embedding cosine similarity), and `hybrid` (merged normalized lexical + vector scores). Embedding generation can use either the active query backend/model or dedicated overrides from `rag.embedding_backend` and `rag.embedding_model`.
+- `src/rag/mod.rs`
+  RAG orchestration with recursive ingestion, chunking, SQLite persistence, runtime retrieval, index status, and scoped clearing. Supports three modes: `keyword` (SQLite FTS5/BM25), `vector` (embedding cosine similarity), and `hybrid` (merged normalized lexical + vector scores). Embedding generation can use either the active query backend/model or dedicated overrides from `rag.embedding_backend` and `rag.embedding_model`.
 
 - `src/window_context.rs`
   Best-effort active-window context discovery. It supports an env override plus platform-specific probes such as `hyprctl`, `swaymsg`, `xdotool`, `osascript`, and PowerShell, then normalizes the result before it is used only as a backend hint.
@@ -105,6 +106,8 @@
 
 ## UI Structure
 
+The Tauri surface exposes the same Rust core through commands for `ask`, `models`, `settings`, provider profiles, dictation, history, window controls, and Knowledge/RAG status, indexing, folder selection, settings, and clearing. It is the default release shell; the legacy egui app remains available through the explicit `ARMANDO_UI=legacy` fallback.
+
 - Main popup area:
   backend selector, settings access, generic mode toggle, prompt editor, compact icon-based toolbars for prompt/response actions including a prompt-snippet menu, mouse-resizable prompt/response areas, and response area
 - Settings side panel:
@@ -113,6 +116,8 @@
   read-only in-memory cards with copy/reuse actions and an explicit "kept in memory" note
 - Saved history panel:
   backend filter, text filter, batch actions, and reusable history cards backed by `history.jsonl`
+- Knowledge dialog:
+  source-folder picker, retrieval mode, embedding provider/model, indexed counts, atomic reindex, and scoped index clearing
 
 The UI styling is theme-driven, but high-friction controls such as dropdowns, buttons, cards, and text areas are normalized in code so they remain visually coherent across themes.
 

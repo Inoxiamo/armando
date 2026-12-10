@@ -4,7 +4,7 @@ use crate::rag::{RagSystem, RetrievedDocument};
 use anyhow::{anyhow, Result};
 
 use super::{
-    chatgpt, claude, gemini, langchain, ollama, prompt, PromptMode, QueryInput,
+    chatgpt, claude, gemini, langchain, ollama, openai_compatible, prompt, PromptMode, QueryInput,
     ResponseProgressSink,
 };
 
@@ -141,6 +141,10 @@ fn selected_model_for_backend(backend: &str, config: &Config) -> Option<String> 
         "claude" => config.claude.as_ref().map(|section| section.model.clone()),
         "gemini" => config.gemini.as_ref().map(|section| section.model.clone()),
         "ollama" => config.ollama.as_ref().map(|section| section.model.clone()),
+        "openai-compatible" => config
+            .openai_compatible
+            .as_ref()
+            .map(|section| section.model.clone()),
         _ => None,
     }
     .map(|model| model.trim().to_string())
@@ -159,6 +163,9 @@ pub(super) async fn dispatch_backend_query(
         "claude" => claude::query(prepared_prompt, &input.images, config).await,
         "gemini" => gemini::query(prepared_prompt, &input.images, config).await,
         "ollama" => ollama::query(prepared_prompt, &input.images, config, progress).await,
+        "openai-compatible" => {
+            openai_compatible::query(prepared_prompt, &input.images, config).await
+        }
         _ => Err(anyhow!("Unknown backend: {backend}")),
     }
 }

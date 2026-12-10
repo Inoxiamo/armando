@@ -31,6 +31,12 @@ gemini:
 chatgpt:
   api_key: YOUR_OPENAI_API_KEY
   model: gpt-4o-mini
+  dictation_model: whisper-1
+openai_compatible:
+  base_url: http://127.0.0.1:1234/v1
+  api_key: ""
+  model: local-model
+  embedding_model: text-embedding-3-small
 claude:
   api_key: YOUR_ANTHROPIC_API_KEY
   model: claude-3-5-sonnet-latest
