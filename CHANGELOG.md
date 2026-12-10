@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.0.2-rc6 - 2026-12-10
 
 - made Tauri 2 the documented default desktop shell while keeping `ARMANDO_UI=legacy` as the egui fallback
 - added compact Knowledge/RAG management with folder selection, index status, provider-scoped clear, and atomic full reindex
