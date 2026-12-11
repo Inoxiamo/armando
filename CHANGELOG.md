@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.0.2-rc7 - 2026-12-11
+
+- fixed the Rust lint errors that blocked the RC6 release build
+
 ## v0.0.2-rc6 - 2026-12-10
 
 - made Tauri 2 the documented default desktop shell while keeping `ARMANDO_UI=legacy` as the egui fallback
