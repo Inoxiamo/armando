@@ -1,6 +1,6 @@
 pub(super) enum MarkdownLine<'a> {
     Empty,
-    Heading { level: usize, content: &'a str },
+    Heading { content: &'a str },
     Bullet { content: &'a str },
     Numbered { index: usize, content: &'a str },
     Quote { content: &'a str },
@@ -18,8 +18,8 @@ pub(super) fn classify_line(line: &str) -> MarkdownLine<'_> {
         return MarkdownLine::Empty;
     }
 
-    if let Some((level, content)) = parse_heading_line(trimmed) {
-        return MarkdownLine::Heading { level, content };
+    if let Some(content) = parse_heading_line(trimmed) {
+        return MarkdownLine::Heading { content };
     }
 
     if let Some(content) = trimmed
@@ -64,7 +64,7 @@ pub(super) fn markdown_to_rendered_text(text: &str) -> String {
 
         let rendered_line = match classify_line(line) {
             MarkdownLine::Empty => String::new(),
-            MarkdownLine::Heading { content, .. } => strip_inline_markdown(content),
+            MarkdownLine::Heading { content } => strip_inline_markdown(content),
             MarkdownLine::Bullet { content } => format!("• {}", strip_inline_markdown(content)),
             MarkdownLine::Numbered { index, content } => {
                 format!("{index}. {}", strip_inline_markdown(content))
@@ -86,8 +86,12 @@ pub(super) fn strip_inline_markdown(text: &str) -> String {
     strip_paired_delimiter(&without_code, "*")
 }
 
-fn parse_heading_line(line: &str) -> Option<(usize, &str)> {
-    let hash_count = line.chars().take_while(|c| *c == '#').count();
+pub(super) fn heading_level(line: &str) -> usize {
+    line.trim_start().bytes().take_while(|&c| c == b'#').count()
+}
+
+fn parse_heading_line(line: &str) -> Option<&str> {
+    let hash_count = heading_level(line);
     if !(1..=6).contains(&hash_count) {
         return None;
     }
@@ -97,7 +101,7 @@ fn parse_heading_line(line: &str) -> Option<(usize, &str)> {
         return None;
     }
 
-    Some((hash_count, content))
+    Some(content)
 }
 
 fn parse_numbered_list_line(line: &str) -> Option<(usize, &str)> {

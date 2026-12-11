@@ -87,7 +87,7 @@ pub async fn transcribe_wav_audio(wav_bytes: Vec<u8>, config: &Config) -> Result
         "https://api.openai.com/v1/audio/transcriptions",
         wav_bytes,
         &api_key,
-        &config
+        config
             .chatgpt
             .as_ref()
             .map(|value| value.dictation_model.as_str())

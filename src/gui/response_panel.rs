@@ -139,8 +139,8 @@ fn render_markdown_line(app: &AiPopupApp, ui: &mut egui::Ui, line: &str) {
         MarkdownLine::Empty => {
             ui.add_space(4.0);
         }
-        MarkdownLine::Heading { level, content } => {
-            let size = match level {
+        MarkdownLine::Heading { content } => {
+            let size = match super::markdown::heading_level(line) {
                 1 => 20.0,
                 2 => 18.0,
                 _ => 16.0,
